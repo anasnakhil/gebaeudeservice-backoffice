@@ -22,6 +22,9 @@ jobs:
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
           sed -i "s/^N8N_ENCRYPTION_KEY=.*/N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)/" .env
 
+      - name: Strenge Dateirechte wie auf einem Mac nachstellen
+        run: chmod -R go-rwx web
+
       - name: Alle Dienste bauen und starten
         run: docker compose up -d --build
 
