@@ -5,6 +5,9 @@
 data/rechnungen/*
 !data/rechnungen/.gitkeep
 
+# Node.js
+node_modules/
+
 # macOS / Editoren
 .DS_Store
 .idea/

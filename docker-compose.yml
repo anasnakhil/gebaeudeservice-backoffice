@@ -1,7 +1,7 @@
 # =====================================================================
 # Gebäudeservice-Backoffice  |  docker compose up -d
 # Dienste: PostgreSQL (Daten), n8n (Automatisierung), Gotenberg (HTML -> PDF),
-#          Caddy (Reverse Proxy mit HTTPS), optional Metabase (Reporting)
+#          Web (Oberfläche), Caddy (Reverse Proxy mit HTTPS), optional Metabase
 # Konfiguration über die Datei .env (Vorlage: .env.example)
 # =====================================================================
 
@@ -53,6 +53,26 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
       - ./data/rechnungen:/files/rechnungen         # fertige Rechnungs-PDFs
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      N8N_URL: http://n8n:5678                     # erzeugt die PDF-Rechnung
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ./data/rechnungen:/rechnungen:ro           # PDFs nur lesen
+    ports:
+      - "127.0.0.1:8080:8080"                      # ohne Login, daher nur vom eigenen Rechner
 
   caddy:
     image: caddy:2

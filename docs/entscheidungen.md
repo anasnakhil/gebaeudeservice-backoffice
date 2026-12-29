@@ -26,10 +26,17 @@ Kurze Begründungen, warum das Projekt so aufgebaut ist. Jede Entscheidung hat A
 
 Planung und Rechnungserstellung können mehrfach laufen, ohne Duplikate zu erzeugen: `ON CONFLICT DO NOTHING` bei Einsätzen, Prüfung auf vorhandene Rechnung bei `erstelle_rechnung()`. Das ist wichtig, wenn ein Workflow aus Versehen zweimal startet.
 
+## 6. Kleine Weboberfläche ohne Framework
+
+**Entscheidung:** Ein Node.js-Server nimmt Anfragen an und ruft SQL auf, der Browser-Teil ist einfaches HTML, CSS und JavaScript.
+**Warum:** Der Code bleibt überschaubar und ohne Build-Schritt nachvollziehbar. Die Fachlogik bleibt in der Datenbank, PDFs erzeugt weiter n8n.
+**Preis:** Bei deutlich mehr Seiten wäre ein Framework wie React übersichtlicher.
+
 ## Bekannte Vereinfachungen
 
 - **Keine rechtsgültigen Rechnungen:** Die Absenderdaten sind Platzhalter. Vor dem echten Einsatz müssen Pflichtangaben, Steuerfragen und die Archivierung (Aufbewahrungsfristen) geklärt werden.
 - **Rechnungsnummern** laufen durchgehend und werden nicht jährlich zurückgesetzt.
 - **Kein Mahnwesen** und keine Teilrechnungen.
+- **Oberfläche ohne Login:** Sie ist deshalb nur an `127.0.0.1` gebunden.
 - **Webhooks ohne Authentifizierung** (nur für lokale Demo geeignet).
 - **Preismodell vereinfacht:** Aufwand aus Fläche und Leistungswert, keine Zuschläge, Anfahrt oder Mindestmengen.

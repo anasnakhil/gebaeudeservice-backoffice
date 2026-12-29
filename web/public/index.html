@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gebäudeservice-Backoffice</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="kopf">
+      <strong class="marke">Gebäudeservice<span>Backoffice</span></strong>
+      <nav aria-label="Bereiche">
+        <a href="#uebersicht">Übersicht</a>
+        <a href="#angebote">Angebote</a>
+        <a href="#einsatzplan">Einsatzplan</a>
+        <a href="#rechnungen">Rechnungen</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="seite-uebersicht" hidden>
+      <h1>Übersicht</h1>
+      <div class="kacheln" id="kacheln"></div>
+      <div class="spalten">
+        <article class="karte">
+          <h2>Umsatz und Deckungsbeitrag</h2>
+          <div id="diagramm"></div>
+        </article>
+        <article class="karte">
+          <h2 id="auslastung-titel">Auslastung</h2>
+          <div id="auslastung"></div>
+        </article>
+      </div>
+      <article class="karte">
+        <h2>Offene Posten</h2>
+        <div id="offene-posten"></div>
+      </article>
+    </section>
+
+    <section id="seite-angebote" hidden>
+      <h1>Angebote</h1>
+      <article class="karte">
+        <h2>Neues Angebot</h2>
+        <form id="angebot-form" class="formular">
+          <label>Objekt <select name="objekt_id" required></select></label>
+          <label>Leistung <select name="leistung_id" required></select></label>
+          <label>Einsätze pro Woche <input name="einsaetze_pro_woche" type="number" min="1" max="7" value="2" required></label>
+          <output id="kalkulation" class="kalkulation" aria-live="polite"></output>
+          <button type="submit">Angebot speichern</button>
+        </form>
+      </article>
+      <article class="karte"><div id="angebot-liste"></div></article>
+    </section>
+
+    <section id="seite-einsatzplan" hidden>
+      <div class="titelzeile">
+        <h1>Einsatzplan</h1>
+        <div class="wochenwahl">
+          <button type="button" class="leise" id="woche-zurueck" aria-label="Vorherige Woche">‹</button>
+          <span id="woche-titel" aria-live="polite"></span>
+          <button type="button" class="leise" id="woche-vor" aria-label="Nächste Woche">›</button>
+          <button type="button" class="leise" id="woche-heute">Heute</button>
+          <button type="button" id="woche-planen">Woche planen</button>
+        </div>
+      </div>
+      <div id="woche" class="woche"></div>
+    </section>
+
+    <section id="seite-rechnungen" hidden>
+      <h1>Rechnungen</h1>
+      <article class="karte">
+        <h2>Noch nicht abgerechnet</h2>
+        <div id="abrechenbar"></div>
+      </article>
+      <article class="karte">
+        <h2>Alle Rechnungen</h2>
+        <div id="rechnung-liste"></div>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="dialog"><form method="dialog" id="dialog-form"></form></dialog>
+  <div id="meldung" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

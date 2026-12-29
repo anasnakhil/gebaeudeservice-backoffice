@@ -2,11 +2,19 @@
 
 Ein kleines, containerisiertes Backoffice für einen B2B-Gebäudeservice: von der **Angebotskalkulation** über die **Einsatzplanung** und **Zeiterfassung** bis zur **automatischen PDF-Rechnung** und den **Kennzahlen** (Umsatz, Marge, Auslastung, offene Posten).
 
+![Übersicht mit Umsatz, Deckungsbeitrag und offenen Posten](docs/bilder/uebersicht.png)
+
 Das Projekt ist mein Gründungs- und Digitalisierungsprojekt neben dem Studium der Wirtschaftsinformatik. Es zeigt, wie sich die Abläufe eines kleinen Dienstleisters mit Open-Source-Werkzeugen sauber abbilden lassen.
 
 > **Hinweis:** Alle Daten im Repository (Kunden, Preise, Löhne, Adressen) sind frei erfunden und dienen nur als Demo. Das Projekt ist in Entwicklung, siehe [Roadmap](#roadmap).
 
 ## Was kann das System?
+
+Über die Weboberfläche läuft der ganze Prozess: Angebot kalkulieren, annehmen, Woche planen, Einsatz abschließen, Rechnung als PDF erstellen, Zahlung buchen.
+
+| Einsatzplan | Rechnungen |
+|---|---|
+| ![Einsatzplan](docs/bilder/einsatzplan.png) | ![Rechnungen](docs/bilder/rechnungen.png) |
 
 | Bereich | Umsetzung |
 |---|---|
@@ -15,13 +23,17 @@ Das Projekt ist mein Gründungs- und Digitalisierungsprojekt neben dem Studium d
 | Zeiten und Kosten erfassen | Tabellen `zeiterfassung` und `kosten` |
 | Rechnung erstellen | SQL-Funktion `erstelle_rechnung()`, PDF-Erzeugung über n8n und Gotenberg |
 | Kennzahlen | Views für Umsatz, Marge, Auslastung und offene Posten |
+| Weboberfläche | Node.js (Express) und JavaScript ohne Framework |
 | Prozessdokumentation | BPMN-2.0-Modell der Auftragsabwicklung |
 
 ## Architektur
 
 ```mermaid
 flowchart LR
-    Nutzer["Browser / curl"] -->|HTTPS| Caddy["Caddy<br/>Reverse Proxy"]
+    Nutzer["Browser"] --> Web["Weboberfläche<br/>Node.js"]
+    Web -->|SQL| DB
+    Web -->|Webhook| n8n
+    Nutzer -->|HTTPS| Caddy["Caddy<br/>Reverse Proxy"]
     Caddy --> n8n["n8n<br/>Workflows"]
     n8n -->|SQL| DB[("PostgreSQL<br/>Daten + Geschäftslogik")]
     n8n -->|HTML| Gotenberg["Gotenberg<br/>HTML zu PDF"]
@@ -47,6 +59,10 @@ docker compose ps          # alle Dienste sollten "running" oder "healthy" sein
 ```
 
 Beim ersten Start legt PostgreSQL automatisch Schema, Funktionen, Views und Demo-Daten an (`db/init/`). Zum Zurücksetzen: `docker compose down -v` (löscht alle Daten) und neu starten.
+
+### Oberfläche öffnen
+
+`http://localhost:8080` im Browser öffnen. Übersicht, Angebote und Einsatzplan funktionieren sofort. Für die PDF-Rechnungen muss n8n einmal eingerichtet sein (nächster Abschnitt).
 
 ### Datenbank ausprobieren
 
@@ -131,6 +147,7 @@ Doppelt umrandete Schritte sind automatisiert.
 │   ├── init/                 Schema, Funktionen, Views, Demo-Daten (laufen beim ersten Start)
 │   ├── queries/              Beispielabfragen für Kennzahlen
 │   └── tests/                Selbsttest der Geschäftslogik
+├── web/                      Weboberfläche: server.js (API), public/ (HTML, CSS, JavaScript)
 ├── workflows/                n8n-Workflows (JSON, importierbar)
 ├── docs/                     Architektur, Datenmodell, Entscheidungen, BPMN
 └── data/rechnungen/          erzeugte PDFs (nicht im Repository)
@@ -145,11 +162,13 @@ Das Setup läuft unverändert auf einem Linux-Server (z. B. Ubuntu mit Docker):
 3. Auf Linux den Ordner für die PDFs beschreibbar machen: `sudo chown -R 1000:1000 data/rechnungen`.
 4. Regelmäßige Datenbank-Sicherung einrichten, z. B. mit `pg_dump` per Cron.
 
-**Wichtig vor einem produktiven Einsatz:** Die Webhooks sind in dieser Demo nicht abgesichert. Wer die URL kennt, könnte Rechnungen auslösen. Für den echten Betrieb gehört eine Authentifizierung davor (n8n: *Header Auth* am Webhook-Knoten).
+**Wichtig vor einem produktiven Einsatz:** Die Oberfläche hat keinen Login und ist deshalb nur vom eigenen Rechner erreichbar. Auch die Webhooks sind in dieser Demo nicht abgesichert. Wer die URL kennt, könnte Rechnungen auslösen. Für den echten Betrieb gehört eine Authentifizierung davor (n8n: *Header Auth* am Webhook-Knoten).
 
 ## Roadmap
 
 - [ ] Python-Skript für Reporting und alternative Rechnungserzeugung (nach meiner Programmierklausur)
+- [x] Weboberfläche für Angebote, Einsatzplan und Rechnungen
+- [ ] Login für die Oberfläche
 - [ ] Webhooks mit Header-Authentifizierung absichern
 - [ ] Schreibgeschützter Datenbankbenutzer für Metabase
 - [ ] Jährlicher Reset der Rechnungsnummern
@@ -158,7 +177,7 @@ Das Setup läuft unverändert auf einem Linux-Server (z. B. Ubuntu mit Docker):
 
 ## Entstehung
 
-Dieses Repository habe ich mit KI-Unterstützung (Claude) aufgebaut. Ich lerne die eingesetzten Werkzeuge (Git, SQL, Docker, n8n) Schritt für Schritt und dokumentiere in [docs/entscheidungen.md](docs/entscheidungen.md), warum etwas so gelöst ist.
+Dieses Repository habe ich mit KI-Unterstützung (Claude) aufgebaut. Ich lerne die eingesetzten Werkzeuge (Git, SQL, Docker, n8n, JavaScript) Schritt für Schritt und dokumentiere in [docs/entscheidungen.md](docs/entscheidungen.md), warum etwas so gelöst ist.
 
 ## Lizenz
 
