@@ -51,7 +51,7 @@ Die Fachlogik liegt bewusst in der Datenbank (SQL-Funktionen). n8n ruft sie nur 
 Voraussetzung: [Docker](https://docs.docker.com/get-docker/) mit Docker Compose.
 
 ```bash
-git clone <dein-repository>
+git clone https://github.com/anasnakhil/gebaeudeservice-backoffice.git
 cd gebaeudeservice-backoffice
 
 cp .env.example .env
