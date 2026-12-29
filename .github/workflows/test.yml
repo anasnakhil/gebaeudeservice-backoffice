@@ -42,6 +42,14 @@ jobs:
           echo "Monatspreis: $preis"
           test "$preis" = "663"
 
+      - name: Kunde und Objekt anlegen, daraus ein Angebot speichern
+        run: |
+          set -euo pipefail
+          sende() { curl -fsS -H 'Content-Type: application/json' -d "$2" "http://localhost:8080/api$1"; }
+          kunde=$(sende /kunden '{"firmenname":"Test GmbH","strasse":"Testweg 1","plz":"45143","ort":"Essen"}' | jq .kunde_id)
+          objekt=$(sende "/kunden/$kunde/objekte" '{"bezeichnung":"Büro","objektart":"Buero","flaeche_qm":"180,5","strasse":"Testweg 1","plz":"45143","ort":"Essen"}' | jq .objekt_id)
+          sende /angebote "{\"objekt_id\":$objekt,\"leistung_id\":1,\"einsaetze_pro_woche\":2}" | jq -e .angebot_id
+
       - name: Logs bei Fehler
         if: failure()
         run: docker compose ps -a && docker compose logs --tail 80

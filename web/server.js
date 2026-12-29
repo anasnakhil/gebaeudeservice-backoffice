@@ -39,6 +39,23 @@ const datum = (wert, name) => {
   return wert;
 };
 
+const text = (wert, name, pflicht = true) => {
+  const t = String(wert ?? '').trim();
+  if (!t && pflicht) throw new Eingabefehler(`${name} fehlt.`);
+  if (t.length > 200) throw new Eingabefehler(`${name} ist zu lang (höchstens 200 Zeichen).`);
+  return t || null;
+};
+// Nimmt "12,5" und "12.5" an.
+const kommazahl = (wert, name, max) => {
+  const n = Number(String(wert ?? '').trim().replace(',', '.') || NaN);
+  if (!(n > 0 && n <= max)) throw new Eingabefehler(`${name} muss größer als 0 und höchstens ${max.toLocaleString('de-DE')} sein.`);
+  return n;
+};
+const plz = (wert) => {
+  if (!/^\d{5}$/.test(String(wert ?? '').trim())) throw new Eingabefehler('Die Postleitzahl braucht genau 5 Ziffern.');
+  return String(wert).trim();
+};
+
 // Hülle um jede Route: fängt Fehler an einer Stelle ab.
 const route = (funktion) => (req, res, next) => funktion(req, res).catch(next);
 
@@ -71,6 +88,124 @@ app.get('/api/uebersicht', route(async (req, res) => {
                 ORDER BY mitarbeiter`),
   ]);
   res.json({ monate: monate.rows, offenePosten: posten.rows, auslastung: auslastung.rows });
+}));
+
+// ---------- Kunden und Objekte -----------------------------------------
+
+app.get('/api/kunden', route(async (req, res) => {
+  const { rows } = await pool.query(`
+    SELECT k.*,
+           coalesce((SELECT json_agg(o ORDER BY o.bezeichnung) FROM objekt o WHERE o.kunde_id = k.kunde_id), '[]') AS objekte,
+           (SELECT count(*)::int FROM auftrag au JOIN angebot an USING (angebot_id)
+            WHERE an.kunde_id = k.kunde_id AND au.status = 'aktiv') AS aktive_auftraege
+    FROM kunde k ORDER BY k.firmenname`);
+  res.json(rows);
+}));
+
+const kundeWerte = (b) => {
+  const ziel = Number(b.zahlungsziel_tage ?? 14);
+  if (!Number.isInteger(ziel) || ziel < 0 || ziel > 365) throw new Eingabefehler('Das Zahlungsziel muss zwischen 0 und 365 Tagen liegen.');
+  return [text(b.firmenname, 'Firmenname'), text(b.ansprechpartner, 'Ansprechpartner', false), text(b.email, 'E-Mail', false),
+    text(b.telefon, 'Telefon', false), text(b.strasse, 'Straße'), plz(b.plz), text(b.ort, 'Ort'), ziel];
+};
+
+app.post('/api/kunden', route(async (req, res) => {
+  const { rows } = await pool.query(
+    `INSERT INTO kunde (firmenname, ansprechpartner, email, telefon, strasse, plz, ort, zahlungsziel_tage)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING kunde_id`, kundeWerte(req.body));
+  res.status(201).json(rows[0]);
+}));
+
+app.post('/api/kunden/:id', route(async (req, res) => {
+  const { rowCount } = await pool.query(
+    `UPDATE kunde SET firmenname = $1, ansprechpartner = $2, email = $3, telefon = $4,
+                      strasse = $5, plz = $6, ort = $7, zahlungsziel_tage = $8 WHERE kunde_id = $9`,
+    [...kundeWerte(req.body), ganzeZahl(req.params.id, 'Kunde')]);
+  if (!rowCount) throw new Eingabefehler('Kunde nicht gefunden.');
+  res.json({ ok: true });
+}));
+
+// Löschen klappt nur, solange es keine Angebote gibt. Sonst meldet die
+// Datenbank einen Fremdschlüssel-Fehler (siehe Fehlerbehandlung unten).
+app.post('/api/kunden/:id/loeschen', route(async (req, res) => {
+  const id = ganzeZahl(req.params.id, 'Kunde');
+  await transaktion(async (client) => {
+    await client.query('DELETE FROM objekt WHERE kunde_id = $1', [id]);
+    await client.query('DELETE FROM kunde WHERE kunde_id = $1', [id]);
+  });
+  res.json({ ok: true });
+}));
+
+const OBJEKTARTEN = ['Buero', 'Praxis', 'Treppenhaus', 'Gewerbe', 'Sonstiges'];
+const objektWerte = (b) => {
+  if (!OBJEKTARTEN.includes(b.objektart)) throw new Eingabefehler('Bitte eine Objektart auswählen.');
+  return [text(b.bezeichnung, 'Bezeichnung'), text(b.strasse, 'Straße'), plz(b.plz), text(b.ort, 'Ort'),
+    kommazahl(b.flaeche_qm, 'Die Fläche', 100000), b.objektart, text(b.zugang_hinweis, 'Zugang', false)];
+};
+
+app.post('/api/kunden/:id/objekte', route(async (req, res) => {
+  const { rows } = await pool.query(
+    `INSERT INTO objekt (bezeichnung, strasse, plz, ort, flaeche_qm, objektart, zugang_hinweis, kunde_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING objekt_id`,
+    [...objektWerte(req.body), ganzeZahl(req.params.id, 'Kunde')]);
+  res.status(201).json(rows[0]);
+}));
+
+app.post('/api/objekte/:id', route(async (req, res) => {
+  const { rowCount } = await pool.query(
+    `UPDATE objekt SET bezeichnung = $1, strasse = $2, plz = $3, ort = $4,
+                       flaeche_qm = $5, objektart = $6, zugang_hinweis = $7 WHERE objekt_id = $8`,
+    [...objektWerte(req.body), ganzeZahl(req.params.id, 'Objekt')]);
+  if (!rowCount) throw new Eingabefehler('Objekt nicht gefunden.');
+  res.json({ ok: true });
+}));
+
+app.post('/api/objekte/:id/loeschen', route(async (req, res) => {
+  await pool.query('DELETE FROM objekt WHERE objekt_id = $1', [ganzeZahl(req.params.id, 'Objekt')]);
+  res.json({ ok: true });
+}));
+
+// ---------- Mitarbeiter und Preise ---------------------------------------
+
+app.get('/api/mitarbeiter', route(async (req, res) => {
+  const { rows } = await pool.query('SELECT * FROM mitarbeiter ORDER BY aktiv DESC, nachname, vorname');
+  res.json(rows);
+}));
+
+const mitarbeiterWerte = (b) => [text(b.vorname, 'Vorname'), text(b.nachname, 'Nachname'),
+  kommazahl(b.kostensatz_pro_h, 'Der Kostensatz', 500), kommazahl(b.wochenstunden_soll, 'Die Wochenstunden', 48), b.aktiv !== 'nein'];
+
+app.post('/api/mitarbeiter', route(async (req, res) => {
+  const { rows } = await pool.query(
+    `INSERT INTO mitarbeiter (vorname, nachname, kostensatz_pro_h, wochenstunden_soll, aktiv)
+     VALUES ($1, $2, $3, $4, $5) RETURNING mitarbeiter_id`, mitarbeiterWerte(req.body));
+  res.status(201).json(rows[0]);
+}));
+
+app.post('/api/mitarbeiter/:id', route(async (req, res) => {
+  const { rowCount } = await pool.query(
+    `UPDATE mitarbeiter SET vorname = $1, nachname = $2, kostensatz_pro_h = $3, wochenstunden_soll = $4, aktiv = $5
+     WHERE mitarbeiter_id = $6`, [...mitarbeiterWerte(req.body), ganzeZahl(req.params.id, 'Mitarbeiter')]);
+  if (!rowCount) throw new Eingabefehler('Mitarbeiter nicht gefunden.');
+  res.json({ ok: true });
+}));
+
+const leistungWerte = (b) => [text(b.bezeichnung, 'Bezeichnung'),
+  kommazahl(b.leistungswert_qm_pro_h, 'Die Leistung pro Stunde', 5000), kommazahl(b.stundensatz_netto, 'Der Stundensatz', 500)];
+
+app.post('/api/leistungen', route(async (req, res) => {
+  const { rows } = await pool.query(
+    `INSERT INTO leistung (bezeichnung, leistungswert_qm_pro_h, stundensatz_netto)
+     VALUES ($1, $2, $3) RETURNING leistung_id`, leistungWerte(req.body));
+  res.status(201).json(rows[0]);
+}));
+
+app.post('/api/leistungen/:id', route(async (req, res) => {
+  const { rowCount } = await pool.query(
+    'UPDATE leistung SET bezeichnung = $1, leistungswert_qm_pro_h = $2, stundensatz_netto = $3 WHERE leistung_id = $4',
+    [...leistungWerte(req.body), ganzeZahl(req.params.id, 'Leistung')]);
+  if (!rowCount) throw new Eingabefehler('Leistung nicht gefunden.');
+  res.json({ ok: true });
 }));
 
 // ---------- Angebote ---------------------------------------------------
@@ -153,6 +288,48 @@ app.post('/api/angebote/:id/annehmen', route(async (req, res) => {
   res.status(201).json(auftrag);
 }));
 
+app.post('/api/angebote/:id/ablehnen', route(async (req, res) => {
+  const { rowCount } = await pool.query(
+    `UPDATE angebot SET status = 'abgelehnt' WHERE angebot_id = $1 AND status IN ('entwurf', 'versendet')`,
+    [ganzeZahl(req.params.id, 'Angebot')]);
+  if (!rowCount) throw new Eingabefehler('Dieses Angebot ist nicht mehr offen.');
+  res.json({ ok: true });
+}));
+
+// ---------- Aufträge ---------------------------------------------------
+
+app.get('/api/auftraege', route(async (req, res) => {
+  const { rows } = await pool.query(`
+    SELECT au.auftrag_id, au.startdatum, au.enddatum, au.wochentage, au.status,
+           k.firmenname, o.bezeichnung AS objekt, l.bezeichnung AS leistung,
+           round(an.preis_pro_einsatz_netto * an.einsaetze_pro_woche * 52 / 12, 2) AS preis_pro_monat_netto
+    FROM auftrag au
+    JOIN angebot an ON an.angebot_id = au.angebot_id
+    JOIN kunde k    ON k.kunde_id = an.kunde_id
+    JOIN objekt o   ON o.objekt_id = an.objekt_id
+    JOIN leistung l ON l.leistung_id = an.leistung_id
+    ORDER BY au.status, k.firmenname, au.auftrag_id`);
+  res.json(rows);
+}));
+
+// Pausieren und Beenden nehmen auch die noch offenen Termine ab heute aus dem Plan.
+app.post('/api/auftraege/:id/status', route(async (req, res) => {
+  const id = ganzeZahl(req.params.id, 'Auftrag');
+  const { status } = req.body;
+  if (!['aktiv', 'pausiert', 'beendet'].includes(status)) throw new Eingabefehler('Ungültiger Status.');
+  await transaktion(async (client) => {
+    const { rowCount } = await client.query(
+      `UPDATE auftrag SET status = $2,
+              enddatum = CASE WHEN $2 = 'beendet' THEN greatest(current_date, startdatum) ELSE enddatum END
+       WHERE auftrag_id = $1 AND status <> 'beendet'`, [id, status]);
+    if (!rowCount) throw new Eingabefehler('Dieser Auftrag ist schon beendet.');
+    if (status !== 'aktiv') {
+      await client.query(`DELETE FROM einsatz WHERE auftrag_id = $1 AND status = 'geplant' AND datum >= current_date`, [id]);
+    }
+  });
+  res.json({ ok: true });
+}));
+
 // ---------- Einsatzplan ------------------------------------------------
 
 app.get('/api/einsaetze', route(async (req, res) => {
@@ -194,6 +371,14 @@ app.post('/api/einsaetze/:id/abschliessen', route(async (req, res) => {
     await client.query('INSERT INTO zeiterfassung (einsatz_id, mitarbeiter_id, stunden) VALUES ($1, $2, $3)',
       [einsatzId, mitarbeiterId, stunden]);
   });
+  res.json({ ok: true });
+}));
+
+app.post('/api/einsaetze/:id/ausfallen', route(async (req, res) => {
+  const { rowCount } = await pool.query(
+    `UPDATE einsatz SET status = 'ausgefallen' WHERE einsatz_id = $1 AND status = 'geplant'`,
+    [ganzeZahl(req.params.id, 'Einsatz')]);
+  if (!rowCount) throw new Eingabefehler('Dieser Einsatz ist nicht mehr offen.');
   res.json({ ok: true });
 }));
 
@@ -279,6 +464,12 @@ app.post('/api/rechnungen/:id/bezahlt', route(async (req, res) => {
 app.use((fehler, req, res, next) => {
   if (fehler instanceof Eingabefehler) return res.status(400).json({ fehler: fehler.message });
   if (fehler.type === 'entity.parse.failed') return res.status(400).json({ fehler: 'Ungültige Anfrage.' });
+  // Fehlercodes von PostgreSQL in verständliche Meldungen übersetzen
+  if (fehler.code === '23503') {
+    return res.status(400).json({ fehler: 'Das geht nicht, weil es dazu schon Angebote gibt oder der Eintrag nicht existiert.' });
+  }
+  if (fehler.code === '23505') return res.status(400).json({ fehler: 'Diesen Eintrag gibt es schon.' });
+  if (fehler.code === '22003') return res.status(400).json({ fehler: 'Eine der Zahlen ist zu groß.' });
   console.error(fehler);
   res.status(500).json({ fehler: 'Interner Fehler, Details stehen im Server-Log.' });
 });

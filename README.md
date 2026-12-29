@@ -12,7 +12,9 @@ Das Projekt ist mein Gründungs- und Digitalisierungsprojekt neben dem Studium d
 
 ## Was kann das System?
 
-Über die Weboberfläche läuft der ganze Prozess: Angebot kalkulieren, annehmen, Woche planen, Einsatz abschließen, Rechnung als PDF erstellen, Zahlung buchen.
+Über die Weboberfläche läuft der ganze Prozess: Kunden und Objekte anlegen, Angebot kalkulieren und annehmen, Woche planen, Einsatz abschließen, Rechnung als PDF erstellen, Zahlung buchen. Mitarbeiter, Preise und laufende Aufträge lassen sich dort ebenfalls verwalten.
+
+![Kunden und Objekte](docs/bilder/kunden.png)
 
 | Einsatzplan | Rechnungen |
 |---|---|
@@ -64,7 +66,7 @@ Beim ersten Start legt PostgreSQL automatisch Schema, Funktionen, Views und Demo
 
 ### Oberfläche öffnen
 
-`http://localhost:8080` im Browser öffnen. Übersicht, Angebote und Einsatzplan funktionieren sofort. Für die PDF-Rechnungen muss n8n einmal eingerichtet sein (nächster Abschnitt).
+`http://localhost:8080` im Browser öffnen. Alles außer den PDF-Rechnungen funktioniert sofort. Für die PDF-Rechnungen muss n8n einmal eingerichtet sein (nächster Abschnitt).
 
 ### Datenbank ausprobieren
 
@@ -170,6 +172,8 @@ Das Setup läuft unverändert auf einem Linux-Server (z. B. Ubuntu mit Docker):
 
 - [ ] Python-Skript für Reporting und alternative Rechnungserzeugung (nach meiner Programmierklausur)
 - [x] Weboberfläche für Angebote, Einsatzplan und Rechnungen
+- [x] Kunden, Objekte, Mitarbeiter, Preise und Aufträge in der Oberfläche verwalten
+- [ ] Eigene Firmendaten für die Rechnung in der Oberfläche einstellen
 - [ ] Login für die Oberfläche
 - [ ] Webhooks mit Header-Authentifizierung absichern
 - [ ] Schreibgeschützter Datenbankbenutzer für Metabase

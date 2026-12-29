@@ -12,9 +12,12 @@
       <strong class="marke">Gebäudeservice<span>Backoffice</span></strong>
       <nav aria-label="Bereiche">
         <a href="#uebersicht">Übersicht</a>
+        <a href="#kunden">Kunden</a>
         <a href="#angebote">Angebote</a>
+        <a href="#auftraege">Aufträge</a>
         <a href="#einsatzplan">Einsatzplan</a>
         <a href="#rechnungen">Rechnungen</a>
+        <a href="#team">Team und Preise</a>
       </nav>
     </div>
   </header>
@@ -39,10 +42,34 @@
       </article>
     </section>
 
+    <section id="seite-kunden" hidden>
+      <div class="titelzeile"><h1>Kunden</h1><button type="button" data-tun="kundeNeu">Neuer Kunde</button></div>
+      <div id="kunden-liste"></div>
+    </section>
+
+    <section id="seite-auftraege" hidden>
+      <h1>Aufträge</h1>
+      <article class="karte"><div id="auftrag-liste"></div></article>
+    </section>
+
+    <section id="seite-team" hidden>
+      <h1>Team und Preise</h1>
+      <article class="karte">
+        <div class="titelzeile"><h2>Mitarbeiter</h2><button type="button" data-tun="mitarbeiterNeu">Neuer Mitarbeiter</button></div>
+        <div id="mitarbeiter-liste"></div>
+      </article>
+      <article class="karte">
+        <div class="titelzeile"><h2>Leistungen und Preise</h2><button type="button" data-tun="leistungNeu">Neue Leistung</button></div>
+        <p class="zusatz">Neue Preise gelten für neue Angebote. Bestehende Angebote und Aufträge bleiben unverändert.</p>
+        <div id="leistung-liste"></div>
+      </article>
+    </section>
+
     <section id="seite-angebote" hidden>
       <h1>Angebote</h1>
       <article class="karte">
         <h2>Neues Angebot</h2>
+        <p id="angebot-hinweis" class="leer" hidden>Lege zuerst einen <a href="#kunden">Kunden mit einem Objekt</a> an.</p>
         <form id="angebot-form" class="formular">
           <label>Objekt <select name="objekt_id" required></select></label>
           <label>Leistung <select name="leistung_id" required></select></label>
