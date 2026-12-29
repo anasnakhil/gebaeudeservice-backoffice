@@ -1,5 +1,7 @@
 # Gebäudeservice-Backoffice
 
+[![Test](https://github.com/anasnakhil/gebaeudeservice-backoffice/actions/workflows/test.yml/badge.svg)](https://github.com/anasnakhil/gebaeudeservice-backoffice/actions/workflows/test.yml)
+
 Ein kleines, containerisiertes Backoffice für einen B2B-Gebäudeservice: von der **Angebotskalkulation** über die **Einsatzplanung** und **Zeiterfassung** bis zur **automatischen PDF-Rechnung** und den **Kennzahlen** (Umsatz, Marge, Auslastung, offene Posten).
 
 ![Übersicht mit Umsatz, Deckungsbeitrag und offenen Posten](docs/bilder/uebersicht.png)

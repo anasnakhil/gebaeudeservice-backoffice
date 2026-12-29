@@ -1,0 +1,44 @@
+# Läuft bei jedem Push: Projekt bauen, starten und prüfen (Continuous Integration).
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test-Konfiguration anlegen
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+          sed -i "s/^N8N_ENCRYPTION_KEY=.*/N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)/" .env
+
+      - name: Alle Dienste bauen und starten
+        run: docker compose up -d --build
+
+      - name: Oberfläche erreichbar?
+        run: curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/api/uebersicht
+
+      - name: Geschäftslogik in der Datenbank testen
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U gs_admin -d gebaeudeservice -f /tests/smoke_test.sql
+
+      - name: Angebot über die Oberfläche berechnen
+        run: |
+          preis=$(curl -fsS -H 'Content-Type: application/json' \
+            -d '{"objekt_id":1,"leistung_id":1,"einsaetze_pro_woche":3}' \
+            http://localhost:8080/api/angebote/kalkulation | jq .preis_pro_monat_netto)
+          echo "Monatspreis: $preis"
+          test "$preis" = "663"
+
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail 80
