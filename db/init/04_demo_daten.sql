@@ -15,11 +15,12 @@ INSERT INTO objekt (kunde_id, bezeichnung, strasse, plz, ort, flaeche_qm, objekt
  (2, 'Arztpraxis EG',     'Beispielallee 12', '45128', 'Essen', 140.00, 'Praxis',      'Zugang nach 18 Uhr'),
  (3, 'Treppenhaus Haus A','Probeweg 5',       '45130', 'Essen',  90.00, 'Treppenhaus', NULL);
 
--- Leistungswerte und Sätze sind Demo-Annahmen.
+-- Leistungswerte und Sätze sind Demo-Annahmen, Abgleich mit Richtwerten: docs/annahmen.md
+-- Bei Glas zählt die Glasfläche, nicht die Bodenfläche.
 INSERT INTO leistung (bezeichnung, leistungswert_qm_pro_h, stundensatz_netto) VALUES
  ('Unterhaltsreinigung Büro', 150.00, 34.00),
  ('Treppenhausreinigung',     120.00, 34.00),
- ('Glasreinigung',             80.00, 38.00),
+ ('Glasreinigung',             20.00, 38.00),
  ('Praxisreinigung',          100.00, 36.00);
 
 INSERT INTO mitarbeiter (vorname, nachname, kostensatz_pro_h, wochenstunden_soll) VALUES
@@ -42,11 +43,11 @@ INSERT INTO angebot (kunde_id, objekt_id, leistung_id, einsaetze_pro_woche,
 SELECT 3, 3, 2, 1, b.aufwand_h_pro_einsatz, b.preis_pro_einsatz_netto, 'angenommen', date '2026-09-30'
 FROM berechne_angebot(90, 2, 1::smallint) b;
 
--- Ein offenes Angebot ohne Auftrag (Glasreinigung für Kunde 1)
+-- Ein offenes Angebot ohne Auftrag (Glasreinigung für Kunde 1, 60 qm Glasfläche)
 INSERT INTO angebot (kunde_id, objekt_id, leistung_id, einsaetze_pro_woche,
                      aufwand_h_pro_einsatz, preis_pro_einsatz_netto, status, gueltig_bis)
 SELECT 1, 1, 3, 1, b.aufwand_h_pro_einsatz, b.preis_pro_einsatz_netto, 'versendet', date '2026-11-30'
-FROM berechne_angebot(220, 3, 1::smallint) b;
+FROM berechne_angebot(60, 3, 1::smallint) b;
 
 -- ---- Aufträge (aus den angenommenen Angeboten) ---------------------------
 INSERT INTO auftrag (angebot_id, startdatum, wochentage, status) VALUES

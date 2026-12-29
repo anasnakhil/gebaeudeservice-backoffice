@@ -8,7 +8,7 @@ Ein kleines, containerisiertes Backoffice für einen B2B-Gebäudeservice: von de
 
 Das Projekt ist mein Gründungs- und Digitalisierungsprojekt neben dem Studium der Wirtschaftsinformatik. Es zeigt, wie sich die Abläufe eines kleinen Dienstleisters mit Open-Source-Werkzeugen sauber abbilden lassen.
 
-> **Hinweis:** Alle Daten im Repository (Kunden, Preise, Löhne, Adressen) sind frei erfunden und dienen nur als Demo. Das Projekt ist in Entwicklung, siehe [Roadmap](#roadmap).
+> **Hinweis:** Alle Daten im Repository (Kunden, Preise, Löhne, Adressen) sind frei erfunden und dienen nur als Demo. Worauf Leistungswerte und Stundensätze beruhen, steht in [docs/annahmen.md](docs/annahmen.md). Das Projekt ist in Entwicklung, siehe [Roadmap](#roadmap).
 
 ## Was kann das System?
 
@@ -153,7 +153,7 @@ Doppelt umrandete Schritte sind automatisiert.
 │   └── tests/                Selbsttest der Geschäftslogik
 ├── web/                      Weboberfläche: server.js (API), public/ (HTML, CSS, JavaScript)
 ├── workflows/                n8n-Workflows (JSON, importierbar)
-├── docs/                     Architektur, Datenmodell, Entscheidungen, BPMN
+├── docs/                     Datenmodell, Entscheidungen, Annahmen und Quellen, BPMN
 └── data/rechnungen/          erzeugte PDFs (nicht im Repository)
 ```
 

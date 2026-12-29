@@ -39,4 +39,4 @@ Planung und Rechnungserstellung können mehrfach laufen, ohne Duplikate zu erzeu
 - **Kein Mahnwesen** und keine Teilrechnungen.
 - **Oberfläche ohne Login:** Sie ist deshalb nur an `127.0.0.1` gebunden.
 - **Webhooks ohne Authentifizierung** (nur für lokale Demo geeignet).
-- **Preismodell vereinfacht:** Aufwand aus Fläche und Leistungswert, keine Zuschläge, Anfahrt oder Mindestmengen.
+- **Preismodell vereinfacht:** Aufwand aus Fläche und Leistungswert, keine Zuschläge, Anfahrt oder Mindestmengen. Glas müsste nach Glasfläche gerechnet werden, die Oberfläche nimmt beim Angebot immer die Fläche des Objekts. Herkunft der Zahlen: [annahmen.md](annahmen.md).
